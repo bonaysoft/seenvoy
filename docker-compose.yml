@@ -1,0 +1,16 @@
+services:
+  seenvoy:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: seenvoy
+    ports:
+      - "8088:8080"
+    environment:
+      # Set target Envoy Admin endpoint.
+      # 'host.docker.internal' allows connecting to Envoy running on the host machine.
+      - ENVOY_TARGET=${ENVOY_TARGET:-http://host.docker.internal:9901}
+      - ADDR=:8080
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped

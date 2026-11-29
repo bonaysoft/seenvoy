@@ -41,14 +41,16 @@ func main() {
 		Usage: "see the configs of the Envoy",
 		Flags: []cli.Flag{
 			&cli.StringFlag{
-				Name:  "addr",
-				Value: ":8080",
-				Usage: "specify the seenvoy listen address",
+				Name:    "addr",
+				Value:   ":8080",
+				Usage:   "specify the seenvoy listen address",
+				EnvVars: []string{"ADDR"},
 			},
 			&cli.StringFlag{
 				Name:     "target",
 				Usage:    "specify the admin URL of the envoy",
 				Aliases:  []string{"t"},
+				EnvVars:  []string{"ENVOY_TARGET", "TARGET"},
 				Required: true,
 			},
 		},

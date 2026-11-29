@@ -5,15 +5,19 @@ const buildSankeyData = (data) => {
         return { name: item.name }
     }
 
-    const lcd = data.find(d => d["@type"].endsWith("ListenersConfigDump"))
-    const rcd = data.find(d => d["@type"].endsWith("v3.RoutesConfigDump"))
+    const lcd = data?.find(d => d["@type"]?.endsWith("ListenersConfigDump"))
+    const rcd = data?.find(d => d["@type"]?.endsWith("RoutesConfigDump"))
     console.log(lcd);
     console.log(rcd);
 
     const result = new Array()
     // lcd.static_listeners.forEach(ln => { listeners.push(buildDataItem(ln.listener)) })
-    lcd.dynamic_listeners.forEach(item => { result.push(buildDataItem(item.active_state.listener)) })
-    rcd.dynamic_route_configs.forEach(item => { result.push(buildDataItem(item.route_config)) })
+    if (lcd?.dynamic_listeners) {
+        lcd.dynamic_listeners.forEach(item => { result.push(buildDataItem(item.active_state.listener)) })
+    }
+    if (rcd?.dynamic_route_configs) {
+        rcd.dynamic_route_configs.forEach(item => { result.push(buildDataItem(item.route_config)) })
+    }
     console.log(result);
     return result
 
@@ -21,11 +25,13 @@ const buildSankeyData = (data) => {
 }
 
 const buildSankeyLinks = (raw_data) => {
-    const lcd = raw_data.find(d => d["@type"].endsWith("ListenersConfigDump"))
-    const rcd = raw_data.find(d => d["@type"].endsWith("v3.RoutesConfigDump"))
-    lcd.dynamic_listeners.forEach(item => {
-        console.log('fc', item.active_state.listener.filter_chains);
-    })
+    const lcd = raw_data?.find(d => d["@type"]?.endsWith("ListenersConfigDump"))
+    const rcd = raw_data?.find(d => d["@type"]?.endsWith("RoutesConfigDump"))
+    if (lcd?.dynamic_listeners) {
+        lcd.dynamic_listeners.forEach(item => {
+            console.log('fc', item.active_state?.listener?.filter_chains);
+        })
+    }
 
     const sankeyLinks = [];
 

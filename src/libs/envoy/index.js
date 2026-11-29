@@ -21,7 +21,10 @@ export const sync_config_dump = async (include_eds) => {
         await db.routes.clear()
         await db.clusters.clear()
         await db.endpoints.clear()
-        await db.bootstrap.add(cfg.getBootstrapConfig());
+        const bootstrap = cfg.getBootstrapConfig();
+        if (bootstrap) {
+            await db.bootstrap.add(bootstrap);
+        }
         await db.listeners.bulkAdd(cfg.getListenerConfigs())
         await db.routes.bulkAdd(cfg.getRouteConfigs())
         await db.clusters.bulkAdd(cfg.getClusterConfigs())
@@ -57,19 +60,21 @@ export const inject = (key, value) => { return (el) => { el[key] = value; return
 export class Configs {
     configs;
     constructor(configs) {
-        this.configs = configs
+        this.configs = configs || []
     }
     getBootstrapConfig() {
-        return this.configs.find(d => d["@type"].endsWith("BootstrapConfigDump")).bootstrap
+        const bcd = this.configs.find(d => d["@type"] && d["@type"].endsWith("BootstrapConfigDump"))
+        return bcd ? bcd.bootstrap : null
     }
     getListenerConfigs() {
-        const lcd = this.configs.find(d => d["@type"].endsWith("ListenersConfigDump"))
+        const lcd = this.configs.find(d => d["@type"] && d["@type"].endsWith("ListenersConfigDump"))
         const configs = [];
-        if(lcd.hasOwnProperty('static_listeners')){
-            lcd.static_listeners.forEach(ln => { ln.listener._static = true; configs.push(ln.listener) })
+        if (!lcd) return configs;
+        if (lcd.hasOwnProperty('static_listeners') && Array.isArray(lcd.static_listeners)) {
+            lcd.static_listeners.forEach(ln => { if (ln && ln.listener) { ln.listener._static = true; configs.push(ln.listener) } })
         }
-        if(lcd.hasOwnProperty('dynamic_listeners')){
-            lcd.dynamic_listeners.forEach(item => { configs.push(item.active_state.listener) })
+        if (lcd.hasOwnProperty('dynamic_listeners') && Array.isArray(lcd.dynamic_listeners)) {
+            lcd.dynamic_listeners.forEach(item => { if (item && item.active_state && item.active_state.listener) { configs.push(item.active_state.listener) } })
         }
         return configs.map(el => {
             el.traffic_direction = el.traffic_direction || 'UNSPECIFIED'
@@ -77,35 +82,38 @@ export class Configs {
         })
     }
     getRouteConfigs() {
-        const rcd = this.configs.find(d => d["@type"].endsWith("v3.RoutesConfigDump"))
+        const rcd = this.configs.find(d => d["@type"] && d["@type"].endsWith("RoutesConfigDump"))
         const configs = [];
-        if(rcd.hasOwnProperty('static_route_configs')){
-            rcd.static_route_configs.forEach(item => { item.route_config._static = true; configs.push(item.route_config) })
+        if (!rcd) return configs;
+        if (rcd.hasOwnProperty('static_route_configs') && Array.isArray(rcd.static_route_configs)) {
+            rcd.static_route_configs.forEach(item => { if (item && item.route_config) { item.route_config._static = true; configs.push(item.route_config) } })
         }
-        if(rcd.hasOwnProperty('dynamic_route_configs')){
-            rcd.dynamic_route_configs.forEach(item => { configs.push(item.route_config) })
+        if (rcd.hasOwnProperty('dynamic_route_configs') && Array.isArray(rcd.dynamic_route_configs)) {
+            rcd.dynamic_route_configs.forEach(item => { if (item && item.route_config) { configs.push(item.route_config) } })
         }
         return configs
     }
     getClusterConfigs() {
-        const ccd = this.configs.find(d => d["@type"].endsWith("v3.ClustersConfigDump"))
+        const ccd = this.configs.find(d => d["@type"] && d["@type"].endsWith("ClustersConfigDump"))
         const configs = [];
-        if(ccd.hasOwnProperty('static_clusters')){
-            ccd.static_clusters.forEach(item => { item.cluster._static = true; configs.push(item.cluster) })
+        if (!ccd) return configs;
+        if (ccd.hasOwnProperty('static_clusters') && Array.isArray(ccd.static_clusters)) {
+            ccd.static_clusters.forEach(item => { if (item && item.cluster) { item.cluster._static = true; configs.push(item.cluster) } })
         }
-        if(ccd.hasOwnProperty('dynamic_active_clusters')){
-            ccd.dynamic_active_clusters.forEach(item => { configs.push(item.cluster) })
+        if (ccd.hasOwnProperty('dynamic_active_clusters') && Array.isArray(ccd.dynamic_active_clusters)) {
+            ccd.dynamic_active_clusters.forEach(item => { if (item && item.cluster) { configs.push(item.cluster) } })
         }
         return configs
     }
     getEndpointConfigs() {
-        const ecd = this.configs.find(d => d["@type"].endsWith("v3.EndpointsConfigDump"))
+        const ecd = this.configs.find(d => d["@type"] && d["@type"].endsWith("EndpointsConfigDump"))
         const configs = [];
-        if(ecd.hasOwnProperty('static_endpoint_configs')){
-            ecd.static_endpoint_configs.forEach(item => { item.endpoint_config._static = true; configs.push(item.endpoint_config) })
+        if (!ecd) return configs;
+        if (ecd.hasOwnProperty('static_endpoint_configs') && Array.isArray(ecd.static_endpoint_configs)) {
+            ecd.static_endpoint_configs.forEach(item => { if (item && item.endpoint_config) { item.endpoint_config._static = true; configs.push(item.endpoint_config) } })
         }
-        if(ecd.hasOwnProperty('dynamic_endpoint_configs')){
-            ecd.dynamic_endpoint_configs.forEach(item => { configs.push(item.endpoint_config) })
+        if (ecd.hasOwnProperty('dynamic_endpoint_configs') && Array.isArray(ecd.dynamic_endpoint_configs)) {
+            ecd.dynamic_endpoint_configs.forEach(item => { if (item && item.endpoint_config) { configs.push(item.endpoint_config) } })
         }
         return configs
     }
@@ -120,8 +128,15 @@ export const clusterStatuses = async () => {
 }
 
 export const buildEndpointName = (endpoint) => {
+    if (!endpoint || !endpoint.address) return 'unknown';
     const addr = endpoint.address;
-    return addr.socket_address ? `${addr.socket_address.address}:${addr.socket_address.port_value}` : addr.pipe.path
+    if (addr.socket_address) {
+        return `${addr.socket_address.address}:${addr.socket_address.port_value}`;
+    }
+    if (addr.pipe) {
+        return addr.pipe.path;
+    }
+    return 'unknown';
 }
 
 export * from "./relation";

@@ -1,0 +1,7 @@
+.git
+.github
+node_modules
+dist
+seenvoy
+.DS_Store
+*.log
